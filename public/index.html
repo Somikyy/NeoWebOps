@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoWebOps - Админ-панель фрилансера</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .nav {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            padding: 15px 25px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .nav-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .content {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            min-height: 600px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .stat-card h3 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .time-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        .time-filter-btn {
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            min-width: fit-content;
+        }
+
+        .time-filter-btn:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: translateY(-1px);
+        }
+
+        .time-filter-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .currency-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .currency-selector select {
+            padding: 8px 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+            align-items: end;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            height: 400px;
+        }
+
+        .chart-container canvas {
+            max-height: 350px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .table th,
+        .table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+
+        .table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        /* Popup уведомления */
+        .message {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            max-width: 300px;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+        }
+        .message.show {
+            transform: translateX(0);
+        }
+        .message.success {
+            background: #28a745;
+            color: white;
+            border-left: 4px solid #1e7e34;
+        }
+        .message.error {
+            background: #dc3545;
+            color: white;
+            border-left: 4px solid #bd2130;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .nav {
+                flex-direction: column;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .time-filters {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            .time-filter-btn {
+                flex-shrink: 0;
+            }
+            
+            .currency-selector {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-rocket"></i> NeoWebOps</h1>
+            <p>Админ-панель для управления фриланс-проектами</p>
+        </div>
+
+        <div class="nav">
+            <button class="nav-btn active" onclick="showSection('dashboard')">
+                <i class="fas fa-tachometer-alt"></i> Панель управления
+            </button>
+            <button class="nav-btn" onclick="showSection('clients')">
+                <i class="fas fa-users"></i> Клиенты
+            </button>
+            <button class="nav-btn" onclick="showSection('projects')">
+                <i class="fas fa-code"></i> Проекты
+            </button>
+            <button class="nav-btn" onclick="showSection('transactions')">
+                <i class="fas fa-money-bill-wave"></i> Транзакции
+            </button>
+            <button class="nav-btn" onclick="showSection('time')">
+                <i class="fas fa-clock"></i> Время
+            </button>
+            <button class="nav-btn" onclick="showSection('invoices')">
+                <i class="fas fa-file-invoice"></i> Счета
+            </button>
+        </div>
+
+        <div class="content">
+            <!-- Панель управления -->
+            <div id="dashboard" class="section">
+                <h2><i class="fas fa-chart-line"></i> Общая статистика</h2>
+                
+                <div class="currency-selector">
+                    <label for="baseCurrency">Основная валюта:</label>
+                    <select id="baseCurrency" onchange="changeBaseCurrency()">
+                        <option value="EUR">EUR (Евро)</option>
+                        <option value="USD">USD (Доллар)</option>
+                        <option value="RUB">RUB (Рубль)</option>
+                        <option value="KZT">KZT (Тенге)</option>
+                    </select>
+                </div>
+                
+                <div class="time-filters">
+                    <button class="time-filter-btn active" onclick="setTimeFilter('day')">День</button>
+                    <button class="time-filter-btn" onclick="setTimeFilter('week')">Неделя</button>
+                    <button class="time-filter-btn" onclick="setTimeFilter('month')">Месяц</button>
+                    <button class="time-filter-btn" onclick="setTimeFilter('year')">Год</button>
+                    <button class="time-filter-btn" onclick="setTimeFilter('all')">Все время</button>
+                </div>
+                
+                <div class="stats-grid" id="statsGrid">
+                    <div class="loading">Загрузка статистики...</div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3>Финансовая аналитика</h3>
+                    <canvas id="financeChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+
+            <!-- Клиенты -->
+            <div id="clients" class="section hidden">
+                <h2><i class="fas fa-users"></i> Управление клиентами</h2>
+                <button class="btn" onclick="showClientForm()">
+                    <i class="fas fa-plus"></i> Добавить клиента
+                </button>
+                
+                <div id="clientForm" class="hidden" style="margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                    <h3>Добавить нового клиента</h3>
+                    <form id="clientFormElement">
+                        <div class="form-group">
+                            <label>Имя *</label>
+                            <input type="text" id="clientName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Фамилия</label>
+                            <input type="text" id="clientSurname">
+                        </div>
+                        <div class="form-group">
+                            <label>Никнейм</label>
+                            <input type="text" id="clientNickname">
+                        </div>
+                        <div class="form-group">
+                            <label>Telegram</label>
+                            <input type="text" id="clientTelegram" placeholder="@username">
+                        </div>
+                        <div class="form-group">
+                            <label>Discord</label>
+                            <input type="text" id="clientDiscord" placeholder="username#1234">
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="clientEmail">
+                        </div>
+                        <div class="form-group">
+                            <label>Телефон</label>
+                            <input type="tel" id="clientPhone">
+                        </div>
+                        <div class="form-group">
+                            <label>Откуда узнал</label>
+                            <input type="text" id="clientSource" placeholder="Название форума, приложения, друг">
+                        </div>
+                        <div class="form-group">
+                            <label>Ссылка на источник</label>
+                            <input type="url" id="clientSourceLink" placeholder="https://...">
+                        </div>
+                        <button type="submit" class="btn">Сохранить клиента</button>
+                        <button type="button" class="btn" onclick="hideClientForm()" style="background: #6c757d; margin-left: 10px;">Отмена</button>
+                    </form>
+                </div>
+                
+                <div id="clientsList">
+                    <div class="loading">Загрузка клиентов...</div>
+                </div>
+            </div>
+
+            <!-- Проекты -->
+            <div id="projects" class="section hidden">
+                <h2><i class="fas fa-code"></i> Управление проектами</h2>
+                <button class="btn" onclick="showProjectForm()">
+                    <i class="fas fa-plus"></i> Добавить проект
+                </button>
+                
+                <div id="projectForm" class="hidden" style="margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                    <h3>Добавить новый проект</h3>
+                    <form id="projectFormElement">
+                        <div class="form-group">
+                            <label>Название проекта *</label>
+                            <input type="text" id="projectName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Описание</label>
+                            <textarea id="projectDescription" rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>GitHub ссылка</label>
+                            <input type="url" id="projectGithub" placeholder="https://github.com/username/repo">
+                        </div>
+                        <div class="form-group">
+                            <label>Клиент</label>
+                            <select id="projectClient">
+                                <option value="">Выберите клиента</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Статус</label>
+                            <select id="projectStatus">
+                                <option value="active">Активный</option>
+                                <option value="completed">Завершен</option>
+                                <option value="paused">Приостановлен</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn">Сохранить проект</button>
+                        <button type="button" class="btn" onclick="hideProjectForm()" style="background: #6c757d; margin-left: 10px;">Отмена</button>
+                    </form>
+                </div>
+                
+                <div id="projectsList">
+                    <div class="loading">Загрузка проектов...</div>
+                </div>
+            </div>
+
+            <!-- Транзакции -->
+            <div id="transactions" class="section hidden">
+                <h2><i class="fas fa-money-bill-wave"></i> Управление транзакциями</h2>
+                <button class="btn" onclick="showTransactionForm()">
+                    <i class="fas fa-plus"></i> Добавить транзакцию
+                </button>
+                
+                <div id="transactionForm" class="hidden" style="margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                    <h3>Добавить транзакцию</h3>
+                    <form id="transactionFormElement">
+                        <div class="form-group">
+                            <label>Тип *</label>
+                            <select id="transactionType" required>
+                                <option value="income">Доход</option>
+                                <option value="expense">Расход</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Сумма *</label>
+                            <input type="number" id="transactionAmount" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Валюта</label>
+                            <select id="transactionCurrency">
+                                <option value="EUR">EUR (Евро)</option>
+                                <option value="USD">USD (Доллар)</option>
+                                <option value="RUB">RUB (Рубль)</option>
+                                <option value="KZT">KZT (Тенге)</option>
+                                <option value="USDT">USDT</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Описание</label>
+                            <input type="text" id="transactionDescription">
+                        </div>
+                        <div class="form-group">
+                            <label>Проект</label>
+                            <select id="transactionProject">
+                                <option value="">Выберите проект</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Клиент</label>
+                            <select id="transactionClient">
+                                <option value="">Выберите клиента</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Дата</label>
+                                <input type="date" id="transactionDate">
+                            </div>
+                            <div class="form-group">
+                                <label>Время</label>
+                                <input type="time" id="transactionTime">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn">Сохранить транзакцию</button>
+                        <button type="button" class="btn" onclick="hideTransactionForm()" style="background: #6c757d; margin-left: 10px;">Отмена</button>
+                    </form>
+                </div>
+                
+                <div id="transactionsList">
+                    <div class="loading">Загрузка транзакций...</div>
+                </div>
+            </div>
+
+            <!-- Время -->
+            <div id="time" class="section hidden">
+                <h2><i class="fas fa-clock"></i> Учет времени</h2>
+                <button class="btn" onclick="showTimeForm()">
+                    <i class="fas fa-plus"></i> Добавить время
+                </button>
+                
+                <div id="timeForm" class="hidden" style="margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                    <h3>Добавить время работы</h3>
+                    <form id="timeFormElement">
+                        <div class="form-group">
+                            <label>Проект *</label>
+                            <select id="timeProject" required>
+                                <option value="">Выберите проект</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Часы *</label>
+                            <input type="number" id="timeHours" step="0.5" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Описание работы</label>
+                            <textarea id="timeDescription" rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Дата</label>
+                            <input type="date" id="timeDate">
+                        </div>
+                        <button type="submit" class="btn">Сохранить время</button>
+                        <button type="button" class="btn" onclick="hideTimeForm()" style="background: #6c757d; margin-left: 10px;">Отмена</button>
+                    </form>
+                </div>
+                
+                <div id="timeList">
+                    <div class="loading">Загрузка времени...</div>
+                </div>
+            </div>
+
+            <!-- Счета -->
+            <div id="invoices" class="section hidden">
+                <h2><i class="fas fa-file-invoice"></i> Генератор счетов</h2>
+                <button class="btn" onclick="showInvoiceForm()">
+                    <i class="fas fa-plus"></i> Создать счет
+                </button>
+                
+                <div id="invoiceForm" class="hidden" style="margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                    <h3>Создать новый счет</h3>
+                    <form id="invoiceFormElement">
+                        <div class="form-group">
+                            <label>Номер счета</label>
+                            <input type="text" id="invoiceNumber" placeholder="Автоматически">
+                        </div>
+                        <div class="form-group">
+                            <label>Клиент *</label>
+                            <select id="invoiceClient" required>
+                                <option value="">Выберите клиента</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Проект</label>
+                            <select id="invoiceProject">
+                                <option value="">Выберите проект</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Сумма *</label>
+                            <input type="number" id="invoiceAmount" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Валюта</label>
+                            <select id="invoiceCurrency">
+                                <option value="EUR">EUR (Евро)</option>
+                                <option value="USD">USD (Доллар)</option>
+                                <option value="RUB">RUB (Рубль)</option>
+                                <option value="KZT">KZT (Тенге)</option>
+                                <option value="USDT">USDT</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Срок оплаты</label>
+                            <input type="date" id="invoiceDueDate">
+                        </div>
+                        <button type="submit" class="btn">Создать счет</button>
+                        <button type="button" class="btn" onclick="hideInvoiceForm()" style="background: #6c757d; margin-left: 10px;">Отмена</button>
+                    </form>
+                </div>
+                
+                <div id="invoicesList">
+                    <div class="loading">Загрузка счетов...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
